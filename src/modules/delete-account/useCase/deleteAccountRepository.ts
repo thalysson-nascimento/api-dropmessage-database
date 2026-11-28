@@ -15,8 +15,18 @@ export class DeleteAccountRepository {
       for (const session of sessions) for (const asset of session.assets) await queueMediaCleanup(tx, asset.publicId, "image", "authenticated", false);
       const avatar = await tx.avatarCloudinary.findUnique({ where: { userId } });
       if (avatar) { await queueMediaCleanup(tx, avatar.image, "image", "authenticated", false); if (avatar.thumbnail) await queueMediaCleanup(tx, avatar.thumbnail, "image", "authenticated", false); }
-      return tx.user.delete({ where: { id: userId } });
-    });
+      // These legacy relations use RESTRICT rather than ON DELETE CASCADE.
+      // Reports also reference matches removed by the account's cascade.
+      await tx.reportProblem.deleteMany({ where: { OR: [
+        { userId }, { match: { OR: [{ initiatorId: userId }, { recipientId: userId }] } },
+      ] } });
+      await tx.likeUser.deleteMany({ where: { OR: [{ actorId: userId }, { targetUserId: userId }] } });
+      await tx.userHobby.deleteMany({ where: { userId } });
+      await tx.aIConversation.deleteMany({ where: { userId } });
+      await tx.user.delete({ where: { id: userId } });
+      return { deleted: true };
+
+    }, { timeout: 30000 });
   }
 
   async findUserById(userId: string) {

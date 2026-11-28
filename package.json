@@ -4,7 +4,8 @@
   "description": "Api Dropmessage",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/global-chat.test.cjs tests/private-chat.test.cjs tests/uploads.test.cjs tests/notifications.test.cjs tests/direct-upload.test.cjs tests/media-upload.test.cjs tests/timeline-feed.test.cjs tests/google-auth.test.cjs tests/dating-profile.test.cjs tests/email-confirmation.test.cjs tests/production-schema.test.cjs",
+    "test": "node --test tests/global-chat.test.cjs tests/private-chat.test.cjs tests/uploads.test.cjs tests/notifications.test.cjs tests/direct-upload.test.cjs tests/media-upload.test.cjs tests/timeline-feed.test.cjs tests/google-auth.test.cjs tests/dating-profile.test.cjs tests/email-confirmation.test.cjs tests/production-schema.test.cjs tests/delete-account.test.cjs",
+    "test:delete-account:local": "node tests/delete-account.postgres.local.cjs",
     "test:chats": "node --test tests/global-chat.test.cjs tests/private-chat.test.cjs",
     "start": "node dist/server.js",
     "build": "tsc",

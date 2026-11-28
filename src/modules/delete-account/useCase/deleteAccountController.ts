@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import { DeleteAccountUseCase } from "./deleteAccountUseCase";
 
 export class DeleteAccountController {
@@ -8,7 +8,7 @@ export class DeleteAccountController {
     this.useCase = new DeleteAccountUseCase();
   }
 
-  async handle(request: Request, response: Response) {
+  async handle(request: Request, response: Response, next: NextFunction) {
     const userId = request.id_client;
 
     try {
@@ -16,13 +16,7 @@ export class DeleteAccountController {
 
       return response.json(result);
     } catch (error) {
-      console.error(error);
-      return response.status(404).json({
-        message: error || "Not Found",
-        code: "ERR_NOTFOUND",
-        method: "get",
-        statusCode: 404,
-      });
+      return next(error);
     }
   }
 }

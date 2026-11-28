@@ -125,6 +125,7 @@ test('login keeps the main avatar and adds nullable thumbnail URL for existing a
 
 test('account deletion preserves cleanup jobs even when session assets cascade away',async()=>{
  const{useCase,tx}=setup({avatar:true});const r=await useCase.authorize(owner,intent());await useCase.acceptAsset(cloudAsset(r.uploadId));tx.user.delete=async()=>{state.users.delete(owner);state.sessions.clear();state.assets.clear();return {id:owner};};
+ for(const name of ['reportProblem','likeUser','userHobby','aIConversation'])tx[name]={deleteMany:async()=>({count:0})};
  const{DeleteAccountRepository}=require('../src/modules/delete-account/useCase/deleteAccountRepository');await new DeleteAccountRepository().deleteAccountByUserId(owner);assert.equal(state.sessions.size,0);assert.equal(state.cleanup.size,4);
  for(const job of state.cleanup.values())job.pending=false;
  await useCase.acceptAsset(cloudAsset(r.uploadId));assert.equal([...state.cleanup.values()].filter(j=>j.pending).length,1);
