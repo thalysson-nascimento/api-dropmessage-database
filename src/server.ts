@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { verifyDatabaseSchema } from './database/verifyDatabaseSchema';
+import { httpErrorResponse } from './utils/httpErrorResponse';
 import { startDirectUploadCleanup } from "./work/directUploadCleanup";
 import { cloudinaryWebhookBodyParser } from "./modules/direct-upload/directUploadController";
 import cors from "cors";
@@ -70,14 +72,8 @@ app.use(
   ) => {
     console.error("Erro capturado:", error);
 
-    if (error instanceof Error) {
-      return response.status(400).json({ message: error.message });
-    }
-
-    return response.status(500).json({
-      status: "error",
-      message: "Erro interno do servidor",
-    });
+    const result = httpErrorResponse(error);
+    return response.status(result.status).json(result.body);
   }
 );
 
@@ -89,6 +85,8 @@ initializeSocket(server);
 // Função de inicialização global
 async function bootstrap() {
   try {
+    await verifyDatabaseSchema();
+    console.log("Database schema verified.");
     // Garante que Redis esteja conectado
     if (!client.isOpen) await client.connect();
     if (!subscriberClient.isOpen) await subscriberClient.connect();
