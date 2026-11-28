@@ -1,3 +1,4 @@
+import { SOPHIA_COPY } from "../../../../sophia-copy";
 import { getImageAvatarAI } from "../../../../../../../service/cloudinary.service";
 import { ListIAProfileRepository } from "./listIAProfileRepository";
 
@@ -8,18 +9,19 @@ export class ListIAProfileUseCase {
     this.repository = new ListIAProfileRepository();
   }
 
-  async execute(userId: string) {
+  async execute(userId: string, language?: 'pt' | 'en') {
     const user = await this.repository.userLanguage(userId);
-    const profiles = await this.repository.list(user.language, user.interests);
+    const profiles = await this.repository.list(language ?? user.language, user.interests);
 
+    const sophiaCopy = SOPHIA_COPY[(language ?? user.language)?.startsWith('pt') ? 'pt' : 'en'];
     const formatted = profiles.map((profile) => ({
       slug: profile.slug,
       name: profile.name,
-      description: profile.description,
+      description: profile.slug === 'sophia' ? sophiaCopy.description : profile.description,
       age: profile.age,
       height: profile.height,
       zodiac: profile.zodiac,
-      bio: profile.bio,
+      bio: profile.slug === 'sophia' ? sophiaCopy.bio : profile.bio,
       country: profile.country,
       city: profile.city,
       avatarUrl: getImageAvatarAI(profile.avatarUrl),

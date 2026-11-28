@@ -4,3 +4,12 @@ certificate
 /dist
 /image/post
 /image/user-avatar
+# Local fixture harness
+.local-assets/
+.local-*.log
+.profile-layout*.log
+
+# Temporary local investigation outputs
+.google-*.cjs
+.google-*.txt
+.timeline-frontend-build.txt

@@ -20,6 +20,7 @@ export const mediaIntentSchema = z.discriminatedUnion("domain", [
   z.object({ ...base, domain: z.literal("avatar"), metadata: z.object({
     dateOfBirth: z.string().trim().length(10), gender: z.enum(["male", "female", "notBinary"]), interests: z.enum(["male", "female", "both"]),
   }).strict() }).strict(),
+  z.object({ ...base, domain: z.literal("profile-photo"), metadata: z.object({}).strict() }).strict(),
   z.object({ ...base, domain: z.literal("avatar-update"), metadata: z.object({}).strict() }).strict(),
   z.object({ ...base, domain: z.literal("timeline"), metadata: z.object({
     expirationTimer: z.enum(["addThirtyMin", "addOneHour", "addOneday", "addOneWeek"]),
@@ -40,7 +41,7 @@ export function parseMediaIntent(body: unknown): MediaIntent {
   if (!result.success) throw mediaError(400, "INVALID_UPLOAD_INPUT", result.error.issues.map(i => `${i.path.join(".")}: ${i.message}`).join("; "));
   const input = result.data;
   const roles = input.assets.map(a => a.role);
-  const avatar = input.domain === "avatar" || input.domain === "avatar-update";
+  const avatar = input.domain === "avatar" || input.domain === "avatar-update" || input.domain === "profile-photo";
   if (new Set(roles).size !== roles.length || !roles.includes("image") || roles.length !== (avatar ? 2 : 1) || (avatar && !roles.includes("thumbnail")))
     throw mediaError(422, "INVALID_ASSET_ROLES", "Avatar exige image + thumbnail; timeline e chat aceitam apenas image");
   for (const asset of input.assets) {

@@ -32,3 +32,7 @@ Esta documentação descreve a arquitetura observada no código. Não substitui 
 - [Prompt do frontend: upload direto](./11-prompt-frontend-upload-direto.md): chat global e indicador de progresso sobre a foto.
 
 - [Mídias diretas: avatar, timeline e chat privado](./12-midias-diretas-multidominio.md): contrato Angular, publicação atômica, miniaturas, rollout e exemplos completos.
+
+- [Perfis permanentes e contrato integrado](16-perfis-permanentes.md): modelos, upload direto, endpoints e ativação.
+
+- [Ambiente local, seed e adaptadores de teste](17-ambiente-local-seed.md)

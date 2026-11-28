@@ -8,7 +8,7 @@ export interface NotificationActor {
 
 export interface NotificationTarget {
   id: string;
-  type: "photo" | "video" | "match" | "message" | "global-chat";
+  type: "photo" | "video" | "match" | "message" | "global-chat" | "profile";
   thumbnailUrl: string | null;
 }
 

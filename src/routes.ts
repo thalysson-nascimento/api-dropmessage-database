@@ -1,3 +1,4 @@
+import { datingRoutes } from "./modules/dating-profile/datingProfileController";
 import { MediaUploadController } from "./modules/media-upload/mediaUploadController";
 import { rateLimit } from "express-rate-limit";
 import { DirectUploadController, globalChatUploadInput } from "./modules/direct-upload/directUploadController";
@@ -50,6 +51,7 @@ import { GetUserController } from "./modules/user/get-user/useCase/getUserContro
 import { UpdateViewCardFreeTrialController } from "./modules/view-card-or-first-publicaction-plan-gold-free-trial/useCase/update-view-card-free-trial/update-view-card-free-trialController";
 
 const routes = Router();
+routes.use("/dating", datingRoutes);
 const createUserController = new CreateUserController();
 const getCredentiaAccount = new AuthUserController();
 const createLikePostMessageController = new CreateLikePostMessageController();

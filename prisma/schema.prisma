@@ -8,6 +8,14 @@ datasource db {
 }
 
 model User {
+  datingProfile DatingProfile?
+  profilePhotos ProfilePhoto[]
+  passedProfiles ProfilePass[] @relation("PassActor")
+  passedByProfiles ProfilePass[] @relation("PassTarget")
+  profileNotesSent ProfileNote[] @relation("NoteActor")
+  profileNotesReceived ProfileNote[] @relation("NoteTarget")
+  globalChatReadAt DateTime @default(now())
+
   id                            String                                        @id @default(uuid())
   userHashPublic                String
   name                          String
@@ -421,6 +429,8 @@ model LoggedUsers {
 }
 
 model Notification {
+  profileTargetId String?
+
   id             String           @id @default(uuid())
   notifiedUserId String // Renomeado de recipientId
   actorId        String
@@ -894,4 +904,57 @@ model MediaCleanupTask {
  @@unique([publicId, resourceType, deliveryType])
  @@index([pending, updatedAt])
  @@map("media-cleanup-task")
+}
+
+model DatingProfile {
+ userId String @id
+ heightCm Int?
+ relationshipGoal String @default("")
+ relationshipGoals String[] @default([])
+ published Boolean @default(false)
+ legacy Boolean @default(false)
+ latitude Float?
+ longitude Float?
+ answers Json @default("[]")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@map("dating-profile")
+}
+model ProfilePhoto {
+ id String @id @default(uuid())
+ userId String
+ image String
+ thumbnail String?
+ version Int?
+ thumbnailVersion Int?
+ fileName String
+ format String
+ bytes Int
+ position Int @default(0)
+ attached Boolean @default(false)
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@index([userId,attached,position])
+ @@map("profile-photo")
+}
+model ProfilePass {
+ userId String
+ targetUserId String
+ createdAt DateTime @default(now())
+ actor User @relation("PassActor",fields:[userId], references:[id], onDelete:Cascade)
+ target User @relation("PassTarget",fields:[targetUserId], references:[id], onDelete:Cascade)
+ @@id([userId,targetUserId])
+ @@map("profile-pass")
+}
+model ProfileNote {
+ id String @id @default(uuid())
+ userId String
+ targetUserId String
+ content String @db.Text
+ createdAt DateTime @default(now())
+ actor User @relation("NoteActor",fields:[userId],references:[id],onDelete:Cascade)
+ target User @relation("NoteTarget",fields:[targetUserId],references:[id],onDelete:Cascade)
+ @@index([targetUserId,createdAt])
+ @@map("profile-note")
 }

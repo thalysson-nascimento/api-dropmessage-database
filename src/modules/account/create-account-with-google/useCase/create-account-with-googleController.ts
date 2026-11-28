@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import Joi from "joi";
 import { CreateAccountWithGoogleUseCase } from "./create-account-with-googleUseCase";
@@ -17,6 +18,8 @@ export class CreateAccountWithGoogleController {
   }
 
   async handle(request: Request, response: Response) {
+    const requestId = randomUUID();
+    response.setHeader("X-Request-Id", requestId);
     try {
       const { value, error } = schema.validate(request.body);
       const forwarded = request.headers["x-forwarded-for"];
@@ -35,7 +38,7 @@ export class CreateAccountWithGoogleController {
       }
 
       const { token, language, codeLanguage, countryLanguage } = value;
-      console.log("REQUEST BODY:", value);
+
 
       const result = await this.useCase.execute(
         token,
@@ -47,14 +50,16 @@ export class CreateAccountWithGoogleController {
 
       return response.json(result);
     } catch (error: any) {
-      console.error("GOOGLE AUTH ERROR");
-      console.error(error);
+      const statusCode = error.statusCode || 500;
+      const code = error.code && error.statusCode ? error.code : "ERR_GOOGLE_AUTH_INTERNAL";
+      console.error("google-auth-failed", { requestId, stage: error.authStage || "request", code, statusCode });
 
-      return response.status(error.statusCode || 500).json({
-        message: error.message,
-        code: error.statusCode || "ERR_INTERNAL_SERVER_ERROR",
+      return response.status(statusCode).json({
+        message: statusCode >= 500 ? "Login Google indisponível; tente novamente" : error.message,
+        code,
+        requestId,
         method: "post",
-        statusCode: error.statusCode || 500,
+        statusCode,
       });
     }
   }

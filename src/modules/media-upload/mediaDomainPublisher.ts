@@ -2,7 +2,8 @@ import { Prisma, DirectUploadSession, DirectUploadAsset } from "@prisma/client";
 import { mediaError, MediaIntent } from "./mediaUploadContract";
 import { buildExpirationData, ExpirationTimer } from "../post-message-cloudinary/create-post-message-cloudinary/useCase/domain/expiration.config";
 
-export async function queueMediaCleanup(tx: Prisma.TransactionClient, publicId: string, resourceType = "image", deliveryType = "authenticated") {
+export async function queueMediaCleanup(tx: Prisma.TransactionClient, publicId: string, resourceType = "image", deliveryType = "authenticated", preserveGallery = true) {
+  if (preserveGallery && await tx.profilePhoto.count({ where: { OR: [{ image: publicId }, { thumbnail: publicId }] } })) return;
   await tx.mediaCleanupTask.upsert({ where: { publicId_resourceType_deliveryType: { publicId, resourceType, deliveryType } },
     create: { publicId, resourceType, deliveryType }, update: { pending: true } });
 }
@@ -23,6 +24,8 @@ export async function checkMediaPermission(tx: Prisma.TransactionClient, userId:
   }
   const user = await tx.user.findFirst({ where: { id: userId, isDeactivated: false }, select: { id: true, avatarUploadRevision: true } });
   if (!user) throw mediaError(403, "USER_UNAVAILABLE", "Conta indisponível");
+  if (domain === "profile-photo" && await tx.profilePhoto.count({ where: { userId } }) >= 6)
+    throw mediaError(422, "PHOTO_LIMIT", "O perfil pode ter no máximo seis fotos");
   if (domain === "avatar" && await tx.avatarCloudinary.findUnique({ where: { userId } }))
     throw mediaError(409, "AVATAR_EXISTS", "Avatar já cadastrado; use avatar-update");
   // All four existing timeline durations remain available for every plan.
@@ -34,6 +37,12 @@ export async function publishMediaDomain(tx: Prisma.TransactionClient, session: 
   const metadata = session.metadata as any;
   const user = await checkMediaPermission(tx, session.userId, domain, metadata);
   const image = assets.find(a => a.role === "image")!;
+  if (domain === "profile-photo") {
+    const thumbnail = assets.find(a => a.role === "thumbnail")!;
+    const photo = await tx.profilePhoto.create({ data: { userId: session.userId, image: image.publicId, thumbnail: thumbnail.publicId,
+      version: image.version, thumbnailVersion: thumbnail.version, fileName: image.fileName, format: image.format!, bytes: image.bytes! } });
+    return { resourceId: photo.id, result: {} as Prisma.InputJsonObject };
+  }
   if (domain === "avatar" || domain === "avatar-update") {
     if (user.avatarUploadRevision !== session.avatarRevision)
       throw mediaError(409, "AVATAR_SUPERSEDED", "Existe uma intenção de avatar mais recente");
@@ -44,6 +53,11 @@ export async function publishMediaDomain(tx: Prisma.TransactionClient, session: 
     const avatar = domain === "avatar"
       ? await tx.avatarCloudinary.create({ data: { ...data, userId: session.userId } })
       : await tx.avatarCloudinary.upsert({ where: { userId: session.userId }, create: { ...data, userId: session.userId }, update: data });
+    const mainPhoto = await tx.profilePhoto.findFirst({ where: { userId: session.userId, attached: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] });
+    const galleryData = { image: image.publicId, thumbnail: thumbnail.publicId, version: image.version, thumbnailVersion: thumbnail.version,
+      fileName: image.fileName, format: image.format!, bytes: image.bytes! };
+    if (mainPhoto) await tx.profilePhoto.update({ where: { id: mainPhoto.id }, data: galleryData });
+    else await tx.profilePhoto.create({ data: { ...galleryData, userId: session.userId, attached: true, position: 0 } });
     if (domain === "avatar") await tx.aboutMe.upsert({ where: { userId: session.userId },
       create: { ...metadata, userId: session.userId }, update: metadata });
     await tx.user.update({ where: { id: session.userId }, data: { isUploadAvatar: true } });

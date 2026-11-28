@@ -4,7 +4,7 @@ import { GetCodeConfirmationEmailUseCase } from "./getCodeConfirmationEmailUseCa
 
 // Ajuste: Permite que o Joi trate o valor como string e converta para número
 const schema = Joi.object({
-  codeConfirmationEmail: Joi.number().required(), // Valor numérico requerido
+  codeConfirmationEmail: Joi.string().pattern(/^[0-9]{6}$/).required(), // Valor numérico requerido
 });
 
 export class GetCodeConfirmationEmailController {
@@ -18,8 +18,8 @@ export class GetCodeConfirmationEmailController {
     const { codeConfirmationEmail } = request.query;
 
     // Ajuste: Passa `codeConfirmationEmail` como string para validação
-    const { error } = schema.validate({
-      codeConfirmationEmail: Number(codeConfirmationEmail), // Converte para número
+    const { error, value } = schema.validate({
+      codeConfirmationEmail: codeConfirmationEmail, // Converte para número
     });
 
     if (error) {
@@ -27,7 +27,7 @@ export class GetCodeConfirmationEmailController {
     }
 
     const userId = request.id_client;
-    const codeConfirmation = parseInt(codeConfirmationEmail as string, 10);
+    const codeConfirmation = Number(value.codeConfirmationEmail);
 
     try {
       const result = await this.useCase.execute(userId, codeConfirmation);

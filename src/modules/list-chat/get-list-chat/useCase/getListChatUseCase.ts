@@ -18,6 +18,7 @@ export class GetListChatUseCase {
         // Usuário autenticado é o iniciador, retorna o destinatário
         return {
           matchId: match.id,
+          hasMessages: match.Message.length > 0,
           // hashPublicId: match.recipient.userHashPublic,
           message: `you: ${match.Message[0]?.content || ""}`,
           name: match.recipient.name,
@@ -26,12 +27,13 @@ export class GetListChatUseCase {
             match.recipient.avatar?.image || "",
             match.recipient.avatar?.version || 0,
           ),
-          userLocation: match.recipient.UserLocation,
+          userLocation: (match.initiatorId === userId ? match.recipient : match.initiator).UserLocation,
         };
       } else {
         // Usuário autenticado é o destinatário, retorna o iniciador
         return {
           matchId: match.id,
+          hasMessages: match.Message.length > 0,
           // hashPublicId: match.initiator.userHashPublic,
           message: match.Message[0]?.content || "",
           name: match.initiator.name,
@@ -40,7 +42,7 @@ export class GetListChatUseCase {
             match.initiator.avatar?.image || "",
             match.initiator.avatar?.version || 0,
           ),
-          userLocation: match.recipient.UserLocation,
+          userLocation: (match.initiatorId === userId ? match.recipient : match.initiator).UserLocation,
         };
       }
     });

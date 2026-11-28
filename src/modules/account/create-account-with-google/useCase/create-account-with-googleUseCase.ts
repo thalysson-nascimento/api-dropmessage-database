@@ -1,5 +1,5 @@
 import { getAvatarThumbnailUrl } from "../../../../service/cloudinary.service";
-import { OAuth2Client } from "google-auth-library";
+import { verifyGoogleIdToken } from "../../../../lib/googleAuthVerification";
 import createHttpError from "http-errors";
 import { sign } from "jsonwebtoken";
 import clientStripe from "../../../../config/stripe.config";
@@ -10,7 +10,6 @@ import { UserRedisInitializer } from "../../../../service/user-redis-inicialize"
 import { CreateUserLocationUseCase } from "../../../user-location/create-user-location/useCase/createUserLocationUseCase";
 import { CreateAccountWithGoogleRepository } from "./create-account-with-googleRepository";
 
-const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export class CreateAccountWithGoogleUseCase {
   private repository: CreateAccountWithGoogleRepository;
@@ -26,7 +25,8 @@ export class CreateAccountWithGoogleUseCase {
     countryLanguage: string,
     ip: string,
   ) {
-    console.log("GOOGLE AUTH START");
+    let stage = "start";
+    try {
 
     const initializerRedis = new UserRedisInitializer();
 
@@ -34,18 +34,16 @@ export class CreateAccountWithGoogleUseCase {
     // VERIFY TOKEN
     // =========================
 
-    console.log("VERIFYING TOKEN...");
+    stage = "verify_token";
+    console.info("google-auth-stage", { stage });
 
-    const ticket = await client.verifyIdToken({
-      idToken: tokenGoogleOAuth,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const ticket = await verifyGoogleIdToken(tokenGoogleOAuth);
 
-    console.log("TOKEN VERIFIED");
+
 
     const payload = ticket.getPayload();
 
-    console.log("PAYLOAD:", payload);
+
 
     if (!payload) {
       throw createHttpError(401, "Invalid token.");
@@ -79,7 +77,8 @@ export class CreateAccountWithGoogleUseCase {
     // SEARCH USER
     // =========================
 
-    console.log("SEARCH USER EMAIL:", email);
+    stage = "user_lookup";
+    console.info("google-auth-stage", { stage });
 
     let userClient = await prismaCliente.user.findFirst({
       where: {
@@ -136,14 +135,15 @@ export class CreateAccountWithGoogleUseCase {
       },
     });
 
-    console.log("USER FOUND:", userClient);
+
 
     // =========================
     // CREATE ACCOUNT IF NOT EXISTS
     // =========================
 
     if (!userClient) {
-      console.log("USER NOT FOUND, CREATING ACCOUNT...");
+    stage = "create_account";
+    console.info("google-auth-stage", { stage });
 
       await this.repository.createAccountWithGoogle(
         name,
@@ -217,7 +217,8 @@ export class CreateAccountWithGoogleUseCase {
     // INITIALIZE REDIS
     // =========================
 
-    console.log("INITIALIZING REDIS...");
+    stage = "redis_initialize";
+    console.info("google-auth-stage", { stage });
 
     await initializerRedis.initialize(userClient.id);
 
@@ -225,7 +226,8 @@ export class CreateAccountWithGoogleUseCase {
     // CREATE OAUTH USER IF NOT EXISTS
     // =========================
 
-    console.log("SEARCHING OAUTH USER...");
+    stage = "oauth_lookup";
+    console.info("google-auth-stage", { stage });
 
     const oauthUser = await prismaCliente.oAuthUser.findFirst({
       where: {
@@ -235,7 +237,8 @@ export class CreateAccountWithGoogleUseCase {
     });
 
     if (!oauthUser) {
-      console.log("CREATING OAUTH USER...");
+    stage = "oauth_create";
+    console.info("google-auth-stage", { stage });
 
       await this.repository.createOAuthUser(
         sub,
@@ -249,9 +252,10 @@ export class CreateAccountWithGoogleUseCase {
     // GENERATE JWT
     // =========================
 
-    console.log("GENERATING JWT...");
+    stage = "location";
+    console.info("google-auth-stage", { stage });
 
-    console.log("Localização por IP: ", ip);
+
 
     const getLocationByIpService = new GetLocationByIpService();
 
@@ -269,6 +273,7 @@ export class CreateAccountWithGoogleUseCase {
       console.error("Error creating user location");
     }
 
+    stage = "token_create";
     const token = sign(
       {
         email,
@@ -284,7 +289,8 @@ export class CreateAccountWithGoogleUseCase {
     // STRIPE CUSTOMER
     // =========================
 
-    console.log("SEARCHING STRIPE CUSTOMER...");
+    stage = "stripe_lookup";
+    console.info("google-auth-stage", { stage });
 
     let userStripeCustomer =
       await prismaCliente.userStripeCustomersId.findUnique({
@@ -294,7 +300,8 @@ export class CreateAccountWithGoogleUseCase {
       });
 
     if (!userStripeCustomer) {
-      console.log("CREATING STRIPE CUSTOMER...");
+    stage = "stripe_create";
+    console.info("google-auth-stage", { stage });
 
       const userStripeId = await this.createStripeUserCustomerID(name, email);
 
@@ -310,7 +317,8 @@ export class CreateAccountWithGoogleUseCase {
     // REGISTER LOGGED USER
     // =========================
 
-    console.log("REGISTERING LOGGED USER...");
+    stage = "presence";
+    console.info("google-auth-stage", { stage });
 
     await prismaCliente.loggedUsers.upsert({
       where: {
@@ -330,7 +338,7 @@ export class CreateAccountWithGoogleUseCase {
     // SUCCESS
     // =========================
 
-    console.log("GOOGLE AUTH SUCCESS");
+
 
     return {
       token,
@@ -358,6 +366,10 @@ export class CreateAccountWithGoogleUseCase {
         },
       },
     };
+    } catch (error: any) {
+      if (error && typeof error === "object") error.authStage = stage;
+      throw error;
+    }
   }
 
   async createStripeUserCustomerID(name: string, email: string) {

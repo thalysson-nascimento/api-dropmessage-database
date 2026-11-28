@@ -42,6 +42,7 @@ function setup(seed=[session()]) {
   service.deleteDirectUploadAsset=async(...args)=>{removed.push(args);return {result:'ok'};};
   service.getDirectUploadAsset=async()=>asset();
   const tx={
+    profilePhoto:{count:async()=>0},
     mediaCleanupTask:{upsert:async()=>({})},
     $queryRaw:async(strings,...values)=>{rowLocks++;return [...sessions.values()].filter(s=>s.publicId===values[0]||s.id===values[0]).map(s=>({id:s.id}));},
     user:{findFirst:async()=>({id:'owner'})},

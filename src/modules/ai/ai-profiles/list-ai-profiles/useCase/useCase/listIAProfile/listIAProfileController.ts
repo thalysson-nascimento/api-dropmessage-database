@@ -11,7 +11,8 @@ export class ListIAProfileController {
   async handle(request: Request, response: Response) {
     try {
       const userId = request.id_client;
-      const profiles = await this.useCase.execute(userId);
+      const language = request.query.language === 'pt' || request.query.language === 'en' ? request.query.language : undefined;
+      const profiles = await this.useCase.execute(userId, language);
 
       return response.status(200).json(profiles);
     } catch (error: any) {

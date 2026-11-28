@@ -1,26 +1,12 @@
-import { GetConfirmationCodeEmailRepository } from "./getCodeConfirmationEmailRepository";
-
+import createHttpError from 'http-errors';
+import { GetConfirmationCodeEmailRepository } from './getCodeConfirmationEmailRepository';
 export class GetCodeConfirmationEmailUseCase {
-  private repository: GetConfirmationCodeEmailRepository;
-
-  constructor() {
-    this.repository = new GetConfirmationCodeEmailRepository();
-  }
-
+  private repository = new GetConfirmationCodeEmailRepository();
   async execute(userId: string, codeConfirmation: number) {
-    // console.log(userId, codeConfirmation);
+    if (!Number.isInteger(codeConfirmation) || codeConfirmation < 100000 || codeConfirmation > 999999)
+      throw createHttpError(400, 'Informe o código de seis dígitos recebido por e-mail');
+    if (!await this.repository.confirm(userId, codeConfirmation))
+      throw createHttpError(400, 'Código inválido ou expirado. Solicite um novo código.');
     return true;
-    // const codeConfirmationEmail =
-    //   await this.repository.getConfirmationCodeEmail(userId, codeConfirmation);
-
-    // if (!codeConfirmationEmail) {
-    //   throw createHttpError(404, "Code confirmation not found");
-    // }
-
-    // await this.repository.userUpdateConfirmationCodeEmail(userId);
-
-    // await this.repository.deleteConfirmationCodeEmail(userId);
-
-    // return codeConfirmationEmail;
   }
 }

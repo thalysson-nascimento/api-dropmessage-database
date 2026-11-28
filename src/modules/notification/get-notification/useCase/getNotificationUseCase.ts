@@ -150,7 +150,9 @@ export class GetNotificationUseCase {
             avatarUrl,
           },
         ],
-        target: notification.globalChatMessage
+        target: notification.profileTargetId
+          ? { id: notification.actor.userHashPublic, type: "profile" as const, thumbnailUrl: null }
+          : notification.globalChatMessage
           ? { id: notification.globalChatMessage.id, type: "global-chat" as const, thumbnailUrl: null }
           : notification.post
           ? {

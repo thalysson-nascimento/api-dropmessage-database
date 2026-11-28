@@ -82,6 +82,10 @@ export class MediaUploadUseCase {
         ? { image: getImageUrl(avatar.image, avatar.version ?? undefined), thumbnailUrl, createdAt: avatar.createdAt, user: avatar.user }
         : { message: "Avatar updated successfully", avatarUrl: getImageUrl(avatar.image, avatar.version ?? undefined), thumbnailUrl };
     }
+    if (domain === "profile-photo") {
+      const photo = await prismaCliente.profilePhoto.findFirst({ where: { id: session.resourceId, userId: session.userId } });
+      return photo ? { id: photo.id, url: getImageUrl(photo.image, photo.version ?? undefined), thumbnailUrl: photo.thumbnail ? getImageUrl(photo.thumbnail, photo.thumbnailVersion ?? undefined) : null } : null;
+    }
     if (domain === "private-chat") {
       const message = await prismaCliente.message.findFirst({ where: { id: session.resourceId, userId: session.userId },
         include: { views: { select: { userId: true } }, user: { select: { userHashPublic: true, name: true, avatar: true } }, match: { include: {

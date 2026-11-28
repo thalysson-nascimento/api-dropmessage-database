@@ -1,3 +1,4 @@
+import { SOPHIA_COPY } from "../../../../../src/modules/ai/ai-profiles/sophia-copy";
 import { PrismaClient } from "@prisma/client";
 
 export async function seedSophiaAI(prisma: PrismaClient) {
@@ -5,6 +6,7 @@ export async function seedSophiaAI(prisma: PrismaClient) {
     where: { slug: "sophia" },
 
     update: {
+      ...SOPHIA_COPY.en,
       interests: {
         deleteMany: {},
         create: [
@@ -39,8 +41,7 @@ export async function seedSophiaAI(prisma: PrismaClient) {
     create: {
       slug: "sophia",
       name: "Sophia",
-      description: "Sometimes all we need is a good conversation.",
-      bio: "Sophia is thoughtful, curious and emotionally intelligent.",
+      ...SOPHIA_COPY.en,
       age: 27,
       sex: "FEMALE",
       personality: "INTELLECTUAL",
