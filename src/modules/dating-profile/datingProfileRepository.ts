@@ -1,3 +1,4 @@
+import { birthDateISO } from './birthDate';
 import { DATING_LEGACY_INTERESTS } from './datingCatalog';
 import { Prisma } from '@prisma/client';
 import { prismaCliente as db } from '../../database/prismaCliente';
@@ -24,10 +25,7 @@ export function serializeProfile(
   own = false
 ) {
   const p = user.datingProfile;
-  const birth = user.About?.dateOfBirth || '';
-  const parts = birth.split('/');
-  const iso =
-    parts.length === 3 ? [parts[2], parts[1], parts[0]].join('-') : birth;
+  const iso = birthDateISO(user.About?.dateOfBirth || '');
   return {
     id: user.userHashPublic,
     name: user.name,

@@ -10,7 +10,7 @@ const {parseMediaIntent}=require('../src/modules/media-upload/mediaUploadContrac
 const {CreateNotificationUseCase}=require('../src/modules/notification/create-notification/useCase/createNotificationUseCase');
 const originals=[];function mock(o,k,v){originals.push([o,k,o[k]]);o[k]=v;}afterEach(()=>{while(originals.length){const[o,k,v]=originals.pop();o[k]=v;}});
 function draft(){return {name:'Ana',bio:'Hello',dateOfBirth:'1995-01-02',heightCm:170,gender:'female',lookingFor:'both',relationshipGoal:'serious',interests:['music-1'],answers:[{promptId:'about-1',answer:'At home'}],photoIds:['one','two','three'],publish:true};}
-function user(id='owner'){return {id,userHashPublic:id+'-public',name:'Ana',email:'private@example.test',createdAt:new Date('2026-01-01'),isDeactivated:false,verificationTokenEmail:true,datingProfile:{heightCm:170,relationshipGoal:'serious',published:true,legacy:true,answers:[],latitude:-23,longitude:-46},profilePhotos:[{id:'photo',image:'asset',thumbnail:null,version:1}],avatar:null,About:{dateOfBirth:'02/01/1995',gender:'female',interests:'both'},UserDescription:{description:'Bio'},UserLocation:null,hobbies:[]};}
+function user(id='owner'){return {id,userHashPublic:id+'-public',name:'Ana',email:'private@example.test',createdAt:new Date('2026-01-01'),isDeactivated:false,verificationTokenEmail:true,datingProfile:{heightCm:170,relationshipGoal:'serious',published:true,legacy:true,answers:[],latitude:-23,longitude:-46},profilePhotos:[{id:'photo',image:'asset',thumbnail:null,version:1}],avatar:null,About:{dateOfBirth:'01/02/1995',gender:'female',interests:'both'},UserDescription:{description:'Bio'},UserLocation:null,hobbies:[]};}
 test('requires three photos, valid adulthood and complete fields only on publication',()=>{assert.equal(profileDraftSchema.safeParse(draft()).success,true);assert.equal(profileDraftSchema.safeParse({...draft(),photoIds:['one','two']}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),photoIds:[],dateOfBirth:'',gender:'',heightCm:null,relationshipGoal:'',publish:false}).success,true);assert.equal(profileDraftSchema.safeParse({...draft(),dateOfBirth:'2025-01-01'}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),dateOfBirth:'2001-02-29'}).success,false);});
 test('enforces interest, prompt, photo ownership identifiers and duplicate limits',()=>{assert.ok(DATING_INTERESTS.length>=100);assert.equal(new Set(DATING_INTERESTS.map(i=>i.id)).size,DATING_INTERESTS.length);assert.equal(profileDraftSchema.safeParse({...draft(),interests:['invented']}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),interests:['music-1','music-1']}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),answers:Array.from({length:5},(_,i)=>({promptId:DATING_PROMPTS[i].id,answer:'Hello'}))}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),answers:[{promptId:'about-1',answer:'x'.repeat(341)}]}).success,false);assert.equal(profileDraftSchema.safeParse({...draft(),photoIds:['one','one','two']}).success,false);});
 test('age and distance calculations handle boundary dates and missing location',()=>{assert.equal(ageFromBirth('2008-11-26',new Date('2026-11-26T00:00:00Z')),18);assert.equal(ageFromBirth('2008-11-27',new Date('2026-11-26T00:00:00Z')),null);assert.equal(distanceKm(null,null),null);assert.equal(distanceKm({latitude:0,longitude:0},{latitude:0,longitude:1}),111);});
@@ -94,4 +94,20 @@ test('identity locking allows initial onboarding, preserves legacy birth dates a
  u.datingProfile.published=false;
  assert.doesNotThrow(()=>assertProfileIdentity(u,{...draft(),dateOfBirth:'1996-01-02',gender:'male'}));
  assert.throws(()=>assertProfileIdentity(u,{...draft(),name:'Another name'}));
+});
+
+
+test('legacy US birthdays serialize to valid ISO and do not block editing any profile section',()=>{
+ const {assertProfileIdentity}=require('../src/modules/dating-profile/profileIdentity');
+ const {birthDateISO}=require('../src/modules/dating-profile/birthDate');
+ for(const [stored,iso] of [['10/15/1987','1987-10-15'],['01/02/1995','1995-01-02'],['15/10/1987','1987-10-15'],['1987-10-15','1987-10-15']]) {
+  const u=user();u.About.dateOfBirth=stored;
+  const profile=serializeProfile(u,u,true);
+  assert.equal(profile.dateOfBirth,iso);assert.equal(birthDateISO(stored),iso);
+  const editable={...draft(),dateOfBirth:profile.dateOfBirth,publish:false,bio:'Updated biography'};
+  assert.equal(profileDraftSchema.safeParse(editable).success,true);
+  assert.doesNotThrow(()=>assertProfileIdentity(u,editable));
+  assert.throws(()=>assertProfileIdentity(u,{...editable,dateOfBirth:'1990-01-01'}));
+ }
+ assert.equal(profileDraftSchema.safeParse({...draft(),dateOfBirth:'1987-15-10'}).success,false);
 });
