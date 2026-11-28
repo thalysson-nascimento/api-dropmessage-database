@@ -146,6 +146,7 @@ export class GetNotificationUseCase {
         actors: [
           {
             id: actorId,
+            profileId: notification.actor.userHashPublic,
             name: notification.actor.name,
             avatarUrl,
           },
@@ -162,6 +163,7 @@ export class GetNotificationUseCase {
             }
           : null,
         meta,
+        viewerHasLiked: !!notification.actor.likedByUsers?.length,
         match: hasMatch,
         matchData: matchData ?? null,
         createdAt: formatDistanceToNow(notification.createdAt, {

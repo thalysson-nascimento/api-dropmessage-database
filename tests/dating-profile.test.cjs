@@ -111,3 +111,30 @@ test('legacy US birthdays serialize to valid ISO and do not block editing any pr
  }
  assert.equal(profileDraftSchema.safeParse({...draft(),dateOfBirth:'1987-15-10'}).success,false);
 });
+
+
+test('profile details report whether the viewer already liked the selected person',async()=>{
+ mock(db.user,'findFirst',async q=>q.where.userHashPublic?user('other'):user('owner'));
+ for(const liked of [false,true]) {
+  mock(db.likeUser,'findUnique',async q=>{assert.deepEqual(q.where.actorId_targetUserId,{actorId:'owner',targetUserId:'other'});return liked?{id:'like'}:null;});
+  const p=await new DatingProfileUseCase().detail('owner','other-public');
+  assert.equal(p.viewerHasLiked,liked);assert.equal(p.id,'other-public');assert.equal('dateOfBirth' in p,false);
+ }
+});
+
+test('a premium reciprocal like from a notification creates one match and skips free quota',async()=>{
+ const created=[];let matchWrites=0,noticeId=0;
+ mock(db.user,'findFirst',async()=>user('other'));
+ mock(db.notification,'findUnique',async()=>null);
+ const tx={$queryRawUnsafe:async()=>{},user:{count:async()=>2},
+  likeUser:{findUnique:async q=>q.where.actorId_targetUserId.actorId==='other'?{id:'incoming-like'}:null,create:async q=>created.push(q.data)},
+  stripeSignature:{findFirst:async()=>({status:'active'})},
+  rewardTracking:{findUnique:async()=>assert.fail('premium must not consume free quota')},
+  profilePass:{deleteMany:async()=>{}},notification:{create:async()=>({id:'notice-'+(++noticeId)})},
+  match:{findFirst:async()=>null,create:async()=>{matchWrites++;return {id:'reciprocal-match'};}}
+ };
+ mock(db,'$transaction',async callback=>callback(tx));
+ const result=await new DatingProfileUseCase().decide('owner','other-public',{action:'like'});
+ assert.deepEqual(result,{liked:true,matchId:'reciprocal-match'});
+ assert.deepEqual(created,[{actorId:'owner',targetUserId:'other'}]);assert.equal(matchWrites,1);assert.equal(noticeId,3);
+});

@@ -31,6 +31,7 @@ export class GetNotificationRepository {
         actor: {
           include: {
             avatar: true,
+            likedByUsers: {where: {actorId: notifiedUserId}, select: {id: true}, take: 1},
           },
         },
         post: true,

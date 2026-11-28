@@ -1,6 +1,7 @@
 import { NotificationTypeEnum } from "../enums/notification.enum";
 
 export interface NotificationActor {
+  profileId?: string;
   id: string;
   name: string | null;
   avatarUrl: string | null;
@@ -20,6 +21,7 @@ export interface NotificationActionMeta {
 }
 
 export interface NotificationItem {
+  viewerHasLiked?: boolean;
   id: string;
   type: NotificationTypeEnum;
   subscription: boolean;

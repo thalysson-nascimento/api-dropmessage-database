@@ -34,6 +34,7 @@ export function serializeProfile(
     age: ageFromBirth(iso),
     heightCm: p?.heightCm ?? null,
     gender: user.About?.gender || '',
+    profession: user.About?.profession || null,
     lookingFor: user.About?.interests || '',
     relationshipGoal: p?.relationshipGoal || '',
     relationshipGoals: p?.relationshipGoals?.length ? p.relationshipGoals : (p?.relationshipGoal ? [p.relationshipGoal] : []),

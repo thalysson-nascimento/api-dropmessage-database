@@ -35,7 +35,8 @@ export class DatingProfileUseCase {
       this.repository.target(hash),
     ]);
     if (!viewer || !user) throw unavailable();
-    return serializeProfile(user, viewer);
+    const like = await db.likeUser.findUnique({where: {actorId_targetUserId: {actorId: id, targetUserId: user.id}}});
+    return {...serializeProfile(user, viewer), viewerHasLiked: !!like};
   }
   async save(id: string, body: unknown) {
     const parsed = profileDraftSchema.safeParse(body);
@@ -229,7 +230,7 @@ export class DatingProfileUseCase {
     });
     const page = users.slice(0, 20);
     return {
-      items: page.map((u) => serializeProfile(u, viewer)),
+      items: page.map((u) => ({...serializeProfile(u, viewer), viewerHasLiked: liked})),
       nextCursor:
         users.length > 20 ? encodeCursor(page[page.length - 1]) : null,
     };

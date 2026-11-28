@@ -51,6 +51,17 @@ test("repository queries only the specified notification recipient", async () =>
   const original = prismaCliente.notification.findMany;
   let query;
   prismaCliente.notification.findMany = async args => {query=args;return [];};
-  try {await new GetNotificationRepository().findByRecipient("recipient");assert.deepEqual(query.where,{notifiedUserId:"recipient"});}
+  try {await new GetNotificationRepository().findByRecipient("recipient");assert.deepEqual(query.where,{notifiedUserId:"recipient"});assert.deepEqual(query.include.actor.include.likedByUsers.where,{actorId:"recipient"});}
   finally {prismaCliente.notification.findMany=original;}
+});
+
+
+test('legacy and profile notifications expose a public profile ID and persisted outgoing-like state',async()=>{
+ const useCase=new GetNotificationUseCase();socket.getSocketIO=()=>({to:()=>({emit:()=>{}})});
+ useCase.repository={findActiveSubscription:async()=>({status:'active'}),
+  findByRecipient:async()=>[false,true].map((liked,i)=>({id:String(i),type:'LIKE',actor:{id:'other',userHashPublic:'other-public',name:'Other',avatar:null,likedByUsers:liked?[{id:'like'}]:[]},createdAt:new Date(),isRead:false})),
+  markAllAsRead:async()=>{},findMatchesBetweenUsers:async()=>[]};
+ const result=await useCase.execute('viewer');
+ assert.deepEqual(result.items.map(n=>n.viewerHasLiked),[false,true]);
+ assert.ok(result.items.every(n=>n.actors[0].profileId==='other-public'));
 });
